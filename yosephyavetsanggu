@@ -1,0 +1,120 @@
+# Jawaban UTS — Cloud & Python workspaces (UV)
+
+## Soal 1 — Jelaskan keterkaitan antara SaaS, PaaS, dan IaaS dalam cloud computing
+
+**Singkatnya:**
+- **IaaS (Infrastructure as a Service)** menyediakan sumber daya infrastruktur dasar: mesin virtual, jaringan, storage, IP, load balancer. Contoh: AWS EC2, Google Compute Engine.
+- **PaaS (Platform as a Service)** menyediakan platform runtime dan layanan pengembangan di atas infrastruktur: container orchestration, buildpacks, database managed, managed runtimes. Contoh: Heroku, Google App Engine.
+- **SaaS (Software as a Service)** adalah aplikasi yang langsung digunakan oleh end-user, dibangun di atas PaaS/IaaS. Contoh: Gmail, Salesforce.
+
+**Keterkaitan:**
+- IaaS menyediakan blok bangunan paling bawah. Di atas IaaS bisa dibangun layanan PaaS yang memudahkan developer menjalankan aplikasi (deployment, skalasi, provisioning).
+- PaaS memanfaatkan IaaS untuk menyediakan developer-facing runtime, middleware, dan tooling. Di atas PaaS, pengembang atau vendor dapat meluncurkan **SaaS** yang dipakai akhir pengguna.
+- Secara hirarkis: **IaaS → PaaS → SaaS**. Namun nyata di praktik ada tumpang tindih: penyedia IaaS juga bisa menawarkan PaaS, dan PaaS mungkin menawarkan layanan yang mirip SaaS.
+
+
+---
+
+## Soal 2 — Diagram keterkaitan cloud-native app, container, PaaS, dan SaaS
+
+Berikut diagram (Mermaid) yang menunjukkan keterkaitan: container & cloud-native app terletak di level aplikasi/platform, PaaS mengelola container/runtime, dan SaaS adalah aplikasi akhir yang di-deploy.
+
+          ┌──────────────────────────┐
+          │        IaaS Layer        │
+          │ (VM, Network, Storage)   │
+          └─────────────┬────────────┘
+                        │
+                        ▼
+          ┌──────────────────────────┐
+          │        PaaS Layer        │
+          │  - Kubernetes / Orches.  │
+          │  - Container Registry    │
+          │  - Managed Database      │
+          └─────────────┬────────────┘
+                        │
+                        ▼
+     ┌──────────────────────────────────────┐
+     │       Cloud Native Application       │
+     │  - Docker / OCI Containers           │
+     │  - Microservices Architecture        │
+     │  - Service Mesh / Sidecar            │
+     └────────────────────┬─────────────────┘
+                          │
+                          ▼
+             ┌────────────────────────┐
+             │         SaaS           │
+             │ Aplikasi Web / Mobile │
+             │   Dipakai End-User     │
+             └────────────────────────┘
+
+
+## soal 3 buat 2 workspace
+🔷 Performa AsyncIO
+
+Free-threaded lebih cepat (0.618s) dibanding GIL (2.025s), karena:
+
+Free-threaded Python lebih optimal untuk concurrency berbasis event loop
+
+Tidak terganggu oleh Global Interpreter Lock
+
+🔷 Performa Multiprocessing
+
+Waktu hampir sama dan lambat (±4.5–4.8s), karena:
+
+Multiprocessing selalu membuat beberapa proses baru
+
+Overhead tinggi
+
+Kinerja CPU-bound & I/O-bound tidak banyak dipengaruhi oleh free-threaded
+
+
+README.md — Workspace Free-Threaded (Python 3.14t)
+# Benchmark Python 3.14 Free-Threaded (no GIL)
+
+Environment ini menggunakan Python 3.14 free-threaded (tanpa GIL) dan
+dua program digunakan untuk mengakses endpoint JSON sebanyak 20 kali.
+
+Endpoint:
+https://jsonplaceholder.typicode.com/todos/1
+
+## 1. AsyncIO (aiohttp)
+- Total time: **0.618s**
+- Metode ini paling cepat di free-threaded
+- Cocok untuk I/O-bound dan concurrency tinggi
+- Free-threaded membuat event loop lebih efisien
+
+## 2. Multiprocessing (requests + multiprocessing)
+- Total time: **4.536s**
+- Lebih lambat karena overhead membuat banyak proses baru
+- Untuk permintaan HTTP singkat, multiprocessing tidak efisien
+
+## Kesimpulan
+Pada Python free-threaded, AsyncIO jauh lebih cepat daripada multiprocessing
+untuk tugas HTTP I/O. Penghapusan GIL membuat concurrency berbasis event
+loop bekerja lebih optimal.
+
+README.md — Workspace GIL (Python 3.14)
+# Benchmark Python 3.14 (GIL-enabled)
+
+Environment ini menggunakan Python 3.14 standar dengan GIL. Dua program
+digunakan untuk melakukan 20 permintaan HTTP ke endpoint JSON.
+
+Endpoint:
+https://jsonplaceholder.typicode.com/todos/1
+
+## 1. AsyncIO (aiohttp)
+- Total time: **2.025s**
+- Masih cepat, tapi lebih lambat dibanding free-threaded
+- GIL membatasi concurrency sehingga event loop tidak semaksimal free-threaded
+
+## 2. Multiprocessing (requests + multiprocessing)
+- Total time: **4.802s**
+- Sama seperti free-threaded, multiprocessing tetap lambat
+- Cocok hanya untuk CPU-bound, bukan HTTP I/O
+
+## Kesimpulan
+AsyncIO tetap lebih cepat daripada multiprocessing, namun kinerjanya tidak
+sebaik versi free-threaded karena GIL membatasi concurrency. Multiprocessing
+memiliki overhead besar sehingga tidak ideal untuk tugas HTTP singkat.
+
+
